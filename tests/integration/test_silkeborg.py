@@ -116,7 +116,7 @@ async def test_silkeborg_manual(
                     "primary": {"user_key": "primary"},
                     "validity": {
                         "from_": datetime(2012, 8, 27, 0, 0, tzinfo=MO_TZ),
-                        "to": datetime(2022, 12, 1, 0, 0, tzinfo=MO_TZ),
+                        "to": datetime(2022, 12, 2, 0, 0, tzinfo=MO_TZ),
                     },
                 }
             ],
@@ -134,7 +134,7 @@ async def test_silkeborg_manual(
                     "visibility": {"user_key": "Public"},
                     "validity": {
                         "from_": datetime(2012, 8, 27, 0, 0, tzinfo=MO_TZ),
-                        "to": datetime(2022, 12, 1, 0, 0, tzinfo=MO_TZ),
+                        "to": datetime(2022, 12, 2, 0, 0, tzinfo=MO_TZ),
                     },
                 },
                 {
@@ -145,7 +145,7 @@ async def test_silkeborg_manual(
                     "visibility": {"user_key": "Public"},
                     "validity": {
                         "from_": datetime(2012, 8, 27, 0, 0, tzinfo=MO_TZ),
-                        "to": datetime(2022, 12, 1, 0, 0, tzinfo=MO_TZ),
+                        "to": datetime(2022, 12, 2, 0, 0, tzinfo=MO_TZ),
                     },
                 },
             ],
@@ -162,7 +162,7 @@ async def test_silkeborg_manual(
                     "engagement": [{"user_key": "v1216"}],
                     "validity": {
                         "from_": datetime(2012, 8, 27, 0, 0, tzinfo=MO_TZ),
-                        "to": datetime(2022, 12, 1, 0, 0, tzinfo=MO_TZ),
+                        "to": datetime(2022, 12, 2, 0, 0, tzinfo=MO_TZ),
                     },
                 },
                 {
@@ -172,7 +172,7 @@ async def test_silkeborg_manual(
                     "engagement": [{"user_key": "v1216"}],
                     "validity": {
                         "from_": datetime(2012, 8, 27, 0, 0, tzinfo=MO_TZ),
-                        "to": datetime(2022, 12, 1, 0, 0, tzinfo=MO_TZ),
+                        "to": datetime(2022, 12, 2, 0, 0, tzinfo=MO_TZ),
                     },
                 },
             ],
@@ -220,7 +220,7 @@ async def test_silkeborg_manual(
                     "primary": {"user_key": "primary"},
                     "validity": {
                         "from_": datetime(2012, 8, 27, 0, 0, tzinfo=MO_TZ),
-                        "to": datetime(2022, 12, 1, 0, 0, tzinfo=MO_TZ),
+                        "to": datetime(2022, 12, 2, 0, 0, tzinfo=MO_TZ),
                     },
                 },
             ],

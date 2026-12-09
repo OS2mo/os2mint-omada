@@ -294,3 +294,66 @@ async def test_frederikshavn_user_refresh(
         assert await get_num_queued_messages() == 0
 
     await verify()
+
+
+@pytest.mark.integration_test
+async def test_frederikshavn_validto_converted_to_exclusive_mo_end(
+    omada_mock: Callable[[list], None],
+    test_client: TestClient,
+    graphql_client: GraphQLClient,
+    org_unit: str,
+) -> None:
+    """Omada's VALIDTO is the last day the user is valid.
+
+    MO validities are [from, to), so a user valid until (and including) 2024-09-30
+    must be written to MO with an end of 2024-10-01 00:00.
+    """
+    # Arrange
+    cpr_number = "1203900593"
+    omada_user = {
+        # Omada
+        "Id": 4242,
+        "UId": "8c0a6c0e-3d3b-4a43-9f0a-0b5f2b8e7c11",
+        "VALIDFROM": "2021-01-31T08:44:00+01:00",
+        "VALIDTO": "2024-09-30T02:00:00Z",
+        # Employee
+        "FIRSTNAME": "Ida",
+        "LASTNAME": "Inklusiv",
+        "C_CPRNUMBER": "120390-0593",
+        # Engagement
+        "C_MEDARBEJDERNR_ODATA": "4242",
+        "C_JOBTITLE_ODATA": "Vikar",
+        "C_OUID_ODATA": "01012415",
+        # IT Users
+        "ADLOGON": "IDIN01",
+        # Addresses
+        "EMAIL": "IDIN01@frederikshavn.dk",
+    }
+
+    # Act (engagement synced via the event generator)
+    omada_mock([omada_user])
+
+    # Assert
+    expected_validity = {
+        "from_": datetime(2021, 1, 31, 0, 0, tzinfo=MO_TZ),
+        # Valid on the whole of 2024-09-30, i.e. until the start of 2024-10-01
+        "to": datetime(2024, 10, 1, 0, 0, tzinfo=MO_TZ),
+    }
+
+    @retry()
+    async def verify() -> None:
+        employees = await graphql_client._testing__get_employee(cpr_number)
+        employee = one(one(employees.objects).validities)
+
+        engagement = one(employee.engagements)
+        assert engagement.validity.dict() == expected_validity
+
+        address = one(employee.addresses)
+        assert address.value == "IDIN01@frederikshavn.dk"
+        assert address.validity.dict() == expected_validity
+
+        it_user = one(employee.itusers)
+        assert it_user.user_key == "IDIN01"
+        assert it_user.validity.dict() == expected_validity
+
+    await verify()
