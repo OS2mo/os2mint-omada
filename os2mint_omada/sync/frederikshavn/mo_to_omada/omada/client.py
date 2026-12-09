@@ -30,21 +30,17 @@ class OmadaClient:
     async def get_org_units(
         self,
         odata_filter: str | None = None,
-        select: list[str] | None = None,
     ) -> list[dict[str, Any]]:
         """List organisational units (GET /OData/DataObjects/OrgUnit).
 
         Args:
             odata_filter: Optional OData filter, e.g. "OUID eq 'abc'".
-            select: Optional list of fields to return, e.g. ["OUID", "NAME"].
 
         Returns: List of raw Omada org units (dicts).
         """
         params = {}
         if odata_filter is not None:
             params["$filter"] = odata_filter
-        if select is not None:
-            params["$select"] = ",".join(select)
 
         logger.info("Getting Omada org units", params=params)
 
@@ -57,26 +53,19 @@ class OmadaClient:
 
         return org_units
 
-    async def create_org_unit(
-        self,
-        org_unit: dict[str, Any],
-        select: list[str] | None = None,
-    ) -> dict[str, Any]:
+    async def create_org_unit(self, org_unit: dict[str, Any]) -> dict[str, Any]:
         """Create an organisational unit (POST /OData/DataObjects/OrgUnit).
 
         Args:
             org_unit: Raw Omada org unit, e.g.
              {"OUID": "MY_OU", "NAME": "My OU", "OUTYPE": {"UId": "..."},
              "PARENTOU": {"KeyValue": "PARENT_OU"}}.
-            select: Optional list of fields to return, e.g. ["id", "OUID"].
 
         Returns: The created raw Omada org unit.
         """
         logger.info("Creating Omada org unit", org_unit=org_unit)
 
-        response = await self.client.post(
-            self.ORG_UNIT_PATH, json=org_unit, params=self._select_params(select)
-        )
+        response = await self.client.post(self.ORG_UNIT_PATH, json=org_unit)
         response.raise_for_status()
 
         return response.json()
@@ -85,22 +74,18 @@ class OmadaClient:
         self,
         id: int,
         org_unit: dict[str, Any],
-        select: list[str] | None = None,
     ) -> dict[str, Any]:
         """Update an organisational unit (PUT /OData/DataObjects/OrgUnit(id)).
 
         Args:
             id: Omada ID of the org unit (the "id" field, not "uid" or "OUID").
             org_unit: Raw Omada org unit fields to update, e.g. {"NAME": "My OU"}.
-            select: Optional list of fields to return, e.g. ["id", "NAME"].
 
         Returns: The updated raw Omada org unit.
         """
         logger.info("Updating Omada org unit", id=id, org_unit=org_unit)
 
-        response = await self.client.put(
-            self._org_unit_path(id), json=org_unit, params=self._select_params(select)
-        )
+        response = await self.client.put(self._org_unit_path(id), json=org_unit)
         response.raise_for_status()
 
         return response.json()
@@ -118,12 +103,6 @@ class OmadaClient:
 
     def _org_unit_path(self, id: int) -> str:
         return f"{self.ORG_UNIT_PATH}({id})"
-
-    @staticmethod
-    def _select_params(select: list[str] | None) -> dict[str, str]:
-        if select is None:
-            return {}
-        return {"$select": ",".join(select)}
 
 
 @asynccontextmanager
