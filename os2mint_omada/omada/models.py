@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
@@ -48,8 +49,19 @@ class OmadaUser(BaseModel):
 
     @property
     def validity(self) -> Validity:
-        """Return MO-compatible Validity object."""
+        """Return MO-compatible Validity object.
+
+        The date of Omada's VALIDTO is inclusive (the last day the person is valid),
+        whereas the end of MO validities is exclusive, i.e. [start, end). We therefore
+        have to add one day to the Omada VALIDTO date. Example for a person whose last
+        day of work is Sep 30th 2024:
+
+        Omada's VALIDTO: 2024-09-30T02:00:00Z
+        Sent to MO via GraphQL: 2024-10-01T00:00:00
+        Persisted in MO's DB: 2024-10-01 00:00:00+02
+        Read back from MO via GraphQL: 2024-10-01T00:00:00+02:00
+        """
         return Validity(
             start=self.valid_from,
-            end=self.valid_to,
+            end=self.valid_to + timedelta(days=1) if self.valid_to else None,
         )
