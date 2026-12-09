@@ -18,9 +18,9 @@ logger = structlog.stdlib.get_logger()
 def _is_up_to_date(desired: OmadaOrgUnit, actual: OmadaOrgUnit) -> bool:
     """Whether the actual Omada org unit matches the desired one.
 
-    The id and OU type are only known by Omada and are therefore not compared.
+    The id is only known by Omada and is therefore not compared.
     """
-    exclude = {"id", "ou_type_id"}
+    exclude = {"id"}
     return desired.dict(exclude=exclude) == actual.dict(exclude=exclude)
 
 
@@ -65,8 +65,6 @@ async def sync_ou(
         return
 
     # The Omada org unit according to MO
-    # TODO: OUTYPE is not synchronised, as there is no known mapping from MO org
-    # unit types to Omada OU types yet.
     desired = OmadaOrgUnit(
         uid=org_unit_uuid,
         ouid=mo_org_unit.user_key,

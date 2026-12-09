@@ -3,7 +3,6 @@
 from uuid import UUID
 
 from pydantic import BaseModel
-from pydantic import PositiveInt
 
 
 class MOOrgUnit(BaseModel):
@@ -20,6 +19,6 @@ class OmadaOrgUnit(BaseModel):
     ouid: str
     name: str
     parent_uid: UUID | None
-    # TODO: this field will be fixed later
-    ou_type_id: PositiveInt | None = None
+    # This value is fixed per customer
+    ou_type_uid: UUID = UUID("1c3f12ec-862f-45b0-ab4b-23562708c430")
     c_departmenttype: str

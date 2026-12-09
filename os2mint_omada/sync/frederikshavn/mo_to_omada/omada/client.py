@@ -119,7 +119,6 @@ class OmadaClient:
         # Reference attributes are returned as objects, e.g.
         # {"Id": 1000, "UId": "...", "DisplayName": "...", "KeyValue": "..."}
         parent = org_unit.get("PARENTOU")
-        ou_type = org_unit.get("OUTYPE")
 
         return OmadaOrgUnit(
             id=org_unit["Id"],
@@ -127,7 +126,7 @@ class OmadaClient:
             ouid=org_unit["OUID"],
             name=org_unit["NAME"],
             parent_uid=parent["UId"] if parent else None,
-            ou_type_id=ou_type["Id"] if ou_type else None,
+            ou_type_uid=org_unit["OUTYPE"]["UId"],
             c_departmenttype=org_unit["C_DEPARTMENTTYPE"],
         )
 
@@ -140,13 +139,9 @@ class OmadaClient:
             "PARENTOU": (
                 {"UId": str(org_unit.parent_uid)} if org_unit.parent_uid else None
             ),
+            "OUTYPE": {"UId": str(org_unit.ou_type_uid)},
             "C_DEPARTMENTTYPE": org_unit.c_departmenttype,
         }
-
-        # TODO: the OU type will be fixed later
-        # Leave the OU type unchanged in Omada if it is not set
-        if org_unit.ou_type_id is not None:
-            attributes["OUTYPE"] = {"Id": org_unit.ou_type_id}
 
         return attributes
 
