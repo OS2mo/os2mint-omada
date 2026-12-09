@@ -37,22 +37,7 @@ async def get_org_unit(omada_client: OmadaClient, uid: UUID) -> OmadaOrgUnit | N
     org_units = await omada_client.get_org_units(odata_filter=f"UId eq {uid}")
 
     # UIds are unique, so this raises if Omada returns more than one
-    org_unit = only(org_units)
-    if org_unit is None:
-        return None
-
-    # Reference attributes are returned as objects, e.g.
-    # {"Id": 1000, "UId": "...", "DisplayName": "...", "KeyValue": "..."}
-    parent = org_unit.get("PARENTOU")
-
-    return OmadaOrgUnit(
-        id=org_unit["Id"],
-        ouid=org_unit["OUID"],
-        name=org_unit["NAME"],
-        parent_uid=parent["UId"] if parent else None,
-        ou_type_id=org_unit["OUTYPE"]["Id"],
-        c_departmenttype=org_unit["C_DEPARTMENTTYPE"],
-    )
+    return only(org_units)
 
 
 async def create_org_unit(

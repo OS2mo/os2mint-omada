@@ -10,6 +10,8 @@ from httpx import AsyncClient
 from pydantic import AnyHttpUrl
 from pydantic import parse_obj_as
 
+from os2mint_omada.sync.frederikshavn.mo_to_omada.models import OmadaOrgUnit
+
 logger = structlog.stdlib.get_logger()
 
 
@@ -30,13 +32,13 @@ class OmadaClient:
     async def get_org_units(
         self,
         odata_filter: str | None = None,
-    ) -> list[dict[str, Any]]:
+    ) -> list[OmadaOrgUnit]:
         """List organisational units (GET /OData/DataObjects/OrgUnit).
 
         Args:
             odata_filter: Optional OData filter, e.g. "OUID eq 'abc'".
 
-        Returns: List of raw Omada org units (dicts).
+        Returns: List of Omada org units.
         """
         params = {}
         if odata_filter is not None:
@@ -47,13 +49,13 @@ class OmadaClient:
         response = await self.client.get(self.ORG_UNIT_PATH, params=params)
         response.raise_for_status()
 
-        org_units: list[dict[str, Any]] = response.json()["value"]
+        org_units = response.json()["value"]
 
         logger.debug("Retrieved Omada org units", org_units=org_units)
 
-        return org_units
+        return [self._to_omada_org_unit(org_unit) for org_unit in org_units]
 
-    async def create_org_unit(self, org_unit: dict[str, Any]) -> dict[str, Any]:
+    async def create_org_unit(self, org_unit: dict[str, Any]) -> OmadaOrgUnit:
         """Create an organisational unit (POST /OData/DataObjects/OrgUnit).
 
         Args:
@@ -61,34 +63,34 @@ class OmadaClient:
              {"OUID": "MY_OU", "NAME": "My OU", "OUTYPE": {"UId": "..."},
              "PARENTOU": {"KeyValue": "PARENT_OU"}}.
 
-        Returns: The created raw Omada org unit.
+        Returns: The created Omada org unit.
         """
         logger.info("Creating Omada org unit", org_unit=org_unit)
 
         response = await self.client.post(self.ORG_UNIT_PATH, json=org_unit)
         response.raise_for_status()
 
-        return response.json()
+        return self._to_omada_org_unit(response.json())
 
     async def update_org_unit(
         self,
         id: int,
         org_unit: dict[str, Any],
-    ) -> dict[str, Any]:
+    ) -> OmadaOrgUnit:
         """Update an organisational unit (PUT /OData/DataObjects/OrgUnit(id)).
 
         Args:
             id: Omada ID of the org unit (the "id" field, not "uid" or "OUID").
             org_unit: Raw Omada org unit fields to update, e.g. {"NAME": "My OU"}.
 
-        Returns: The updated raw Omada org unit.
+        Returns: The updated Omada org unit.
         """
         logger.info("Updating Omada org unit", id=id, org_unit=org_unit)
 
         response = await self.client.put(self._org_unit_path(id), json=org_unit)
         response.raise_for_status()
 
-        return response.json()
+        return self._to_omada_org_unit(response.json())
 
     async def delete_org_unit(self, id: int) -> None:
         """Delete an organisational unit (DELETE /OData/DataObjects/OrgUnit(id)).
@@ -103,6 +105,22 @@ class OmadaClient:
 
     def _org_unit_path(self, id: int) -> str:
         return f"{self.ORG_UNIT_PATH}({id})"
+
+    @staticmethod
+    def _to_omada_org_unit(org_unit: dict[str, Any]) -> OmadaOrgUnit:
+        """Convert a raw Omada org unit to an OmadaOrgUnit."""
+        # Reference attributes are returned as objects, e.g.
+        # {"Id": 1000, "UId": "...", "DisplayName": "...", "KeyValue": "..."}
+        parent = org_unit.get("PARENTOU")
+
+        return OmadaOrgUnit(
+            id=org_unit["Id"],
+            ouid=org_unit["OUID"],
+            name=org_unit["NAME"],
+            parent_uid=parent["UId"] if parent else None,
+            ou_type_id=org_unit["OUTYPE"]["Id"],
+            c_departmenttype=org_unit["C_DEPARTMENTTYPE"],
+        )
 
 
 @asynccontextmanager
