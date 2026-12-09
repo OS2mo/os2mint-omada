@@ -1,6 +1,5 @@
 # SPDX-FileCopyrightText: Magenta ApS <https://magenta.dk>
 # SPDX-License-Identifier: MPL-2.0
-from typing import Any
 from uuid import UUID
 
 from more_itertools import only
@@ -9,17 +8,21 @@ from os2mint_omada.sync.frederikshavn.mo_to_omada.models import MOOrgUnit
 from os2mint_omada.sync.frederikshavn.mo_to_omada.models import OmadaOrgUnit
 from os2mint_omada.sync.frederikshavn.mo_to_omada.omada.client import OmadaClient
 
-
-def _omada_attributes(mo_org_unit: MOOrgUnit) -> dict[str, Any]:
-    """Omada org unit attributes according to MO."""
-    # TODO: OUTYPE ({"UId": ...}) is not synchronised, as there is no known
-    # mapping from MO org unit types to Omada OU types yet.
-    return {
-        "OUID": mo_org_unit.user_key,
-        "NAME": mo_org_unit.name,
-        "PARENTOU": ({"UId": str(mo_org_unit.parent)} if mo_org_unit.parent else None),
-        "C_DEPARTMENTTYPE": mo_org_unit.org_unit_type,
-    }
+# TODO: Just refactoring for now. This function will be removed shortly
+def _omada_org_unit(
+    mo_org_unit: MOOrgUnit, uid: UUID, id: int | None = None
+) -> OmadaOrgUnit:
+    """Omada org unit according to MO."""
+    # TODO: OUTYPE is not synchronised, as there is no known mapping from MO org
+    # unit types to Omada OU types yet.
+    return OmadaOrgUnit(
+        id=id,
+        uid=uid,
+        ouid=mo_org_unit.user_key,
+        name=mo_org_unit.name,
+        parent_uid=mo_org_unit.parent,
+        c_departmenttype=mo_org_unit.org_unit_type,
+    )
 
 
 async def get_org_unit(omada_client: OmadaClient, uid: UUID) -> OmadaOrgUnit | None:
@@ -51,9 +54,7 @@ async def create_org_unit(
         uuid: UUID of the MO org unit, used as UId of the Omada org unit
         mo_org_unit: the MO org unit
     """
-    await omada_client.create_org_unit(
-        {"UId": str(uuid), **_omada_attributes(mo_org_unit)}
-    )
+    await omada_client.create_org_unit(_omada_org_unit(mo_org_unit, uid=uuid))
 
 
 async def update_org_unit(
@@ -68,7 +69,7 @@ async def update_org_unit(
         omada_org_unit: the Omada org unit to update
     """
     await omada_client.update_org_unit(
-        omada_org_unit.id, _omada_attributes(mo_org_unit)
+        _omada_org_unit(mo_org_unit, uid=omada_org_unit.uid, id=omada_org_unit.id)
     )
 
 
@@ -82,4 +83,6 @@ async def delete_org_unit(
         omada_client: the Omada client
         omada_org_unit: the Omada org unit to delete
     """
+    # Org units read from Omada always have an id
+    assert omada_org_unit.id is not None
     await omada_client.delete_org_unit(omada_org_unit.id)

@@ -14,9 +14,12 @@ class MOOrgUnit(BaseModel):
 
 
 class OmadaOrgUnit(BaseModel):
-    id: int
+    # Omada's ID of the org unit. None until the org unit is created in Omada.
+    id: int | None = None
+    uid: UUID
     ouid: str
     name: str
     parent_uid: UUID | None
-    ou_type_id: PositiveInt
+    # TODO: this field will be fixed later
+    ou_type_id: PositiveInt | None = None
     c_departmenttype: str
