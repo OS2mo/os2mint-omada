@@ -38,7 +38,8 @@ class OmadaClient:
         Args:
             odata_filter: Optional OData filter, e.g. "OUID eq 'abc'".
 
-        Returns: List of Omada org units.
+        Returns:
+            List of Omada org units.
         """
         params = {}
         if odata_filter is not None:
@@ -63,7 +64,8 @@ class OmadaClient:
              {"OUID": "MY_OU", "NAME": "My OU", "OUTYPE": {"UId": "..."},
              "PARENTOU": {"KeyValue": "PARENT_OU"}}.
 
-        Returns: The created Omada org unit.
+        Returns:
+            The created Omada org unit.
         """
         logger.info("Creating Omada org unit", org_unit=org_unit)
 
@@ -83,7 +85,8 @@ class OmadaClient:
             id: Omada ID of the org unit (the "id" field, not "uid" or "OUID").
             org_unit: Raw Omada org unit fields to update, e.g. {"NAME": "My OU"}.
 
-        Returns: The updated Omada org unit.
+        Returns:
+            The updated Omada org unit.
         """
         logger.info("Updating Omada org unit", id=id, org_unit=org_unit)
 
@@ -148,7 +151,8 @@ async def create_omada_client(
         client_secret: OpenID Connect client secret.
         timeout: HTTP timeout in seconds.
 
-    Yields: Authenticated Omada client.
+    Yields:
+        Authenticated Omada client.
     """
     async with AuthenticatedAsyncHTTPXClient(
         base_url=base_url,
