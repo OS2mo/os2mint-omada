@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
+from datetime import date
 from datetime import datetime
+from datetime import time
 from datetime import timedelta
 from typing import Any
 from uuid import UUID
@@ -23,8 +25,8 @@ class OmadaUser(BaseModel):
     id: int = Field(alias="Id")
     uid: UUID = Field(alias="UId")
 
-    valid_from: datetime = Field(alias="VALIDFROM")
-    valid_to: datetime | None = Field(alias="VALIDTO", default=None)
+    valid_from: date = Field(alias="VALIDFROM")
+    valid_to: date | None = Field(alias="VALIDTO", default=None)
 
     @validator("*", pre=True)
     def empty_string_is_none(cls, value: Any) -> Any:
@@ -33,8 +35,15 @@ class OmadaUser(BaseModel):
             return None
         return value
 
+    @validator("valid_from", "valid_to", pre=True)
+    def timestamp_to_date(cls, value: Any) -> Any:
+        """Only use the date part of Omada's timestamps"""
+        if isinstance(value, str):
+            return datetime.fromisoformat(value).date()
+        return value
+
     @validator("valid_to")
-    def fix_pseudo_infinity(cls, value: datetime | None) -> datetime | None:
+    def fix_pseudo_infinity(cls, value: date | None) -> date | None:
         """Convert Omada's pseudo-infinity to "actual"/MO infinity (None)."""
         if value is None or value.year == 9999:
             return None
@@ -49,19 +58,22 @@ class OmadaUser(BaseModel):
 
     @property
     def validity(self) -> Validity:
-        """Return MO-compatible Validity object.
+        """
+        Return MO-compatible Validity object.
 
-        The date of Omada's VALIDTO is inclusive (the last day the person is valid),
-        whereas the end of MO validities is exclusive, i.e. [start, end). We therefore
-        have to add one day to the Omada VALIDTO date. Example for a person whose last
-        day of work is Sep 30th 2024:
+        Only the date part of the Omada timestamps are relevant. We have to add a day to
+        the Omadas end date due to the way datetimes are stored in MO.
 
-        Omada's VALIDTO: 2024-09-30T02:00:00Z
+        Omada's VALIDTO is handled like this (example for a person whose last day of
+        work is Sep 30th 2024):
+
+        Omada's VALIDTO: 2024-09-30T02:00:00Z (only the date, 2024-09-30, is used)
         Sent to MO via GraphQL: 2024-10-01T00:00:00
         Persisted in MO's DB: 2024-10-01 00:00:00+02
         Read back from MO via GraphQL: 2024-10-01T00:00:00+02:00
         """
+        end = self.valid_to + timedelta(days=1) if self.valid_to else None
         return Validity(
-            start=self.valid_from,
-            end=self.valid_to + timedelta(days=1) if self.valid_to else None,
+            start=datetime.combine(self.valid_from, time.min),
+            end=datetime.combine(end, time.min) if end else None,
         )
