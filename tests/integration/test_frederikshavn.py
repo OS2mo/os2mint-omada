@@ -34,6 +34,7 @@ async def org_unit(graphql_client: GraphQLClient) -> str:
     await graphql_client._testing__create_org_unit(
         user_key=user_key,
         org_unit_type=org_unit_type_uuid,
+        from_=datetime(2010, 2, 3),
     )
 
     return user_key
