@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 from typing import List
 from typing import Optional
@@ -12,6 +13,8 @@ from ._testing__get_employee import TestingGetEmployee
 from ._testing__get_employee import TestingGetEmployeeEmployees
 from ._testing__get_org_unit_type import TestingGetOrgUnitType
 from ._testing__get_org_unit_type import TestingGetOrgUnitTypeClasses
+from ._testing__update_org_unit import TestingUpdateOrgUnit
+from ._testing__update_org_unit import TestingUpdateOrgUnitOrgUnitUpdate
 from .async_base_client import AsyncBaseClient
 from .base_model import UNSET
 from .base_model import UnsetType
@@ -589,21 +592,55 @@ class GraphQLClient(AsyncBaseClient):
         return TestingGetOrgUnitType.parse_obj(data).classes
 
     async def _testing__create_org_unit(
-        self, user_key: str, org_unit_type: UUID
+        self,
+        user_key: str,
+        org_unit_type: UUID,
+        from_: datetime,
+        uuid: Union[Optional[UUID], UnsetType] = UNSET,
+        to: Union[Optional[datetime], UnsetType] = UNSET,
     ) -> TestingCreateOrgUnitOrgUnitCreate:
         query = gql("""
-            mutation _Testing_CreateOrgUnit($user_key: String!, $org_unit_type: UUID!) {
+            mutation _Testing_CreateOrgUnit($uuid: UUID = null, $user_key: String!, $org_unit_type: UUID!, $from: DateTime!, $to: DateTime = null) {
               org_unit_create(
-                input: {name: "Test Org Unit", user_key: $user_key, org_unit_type: $org_unit_type, validity: {from: "2010-02-03"}}
+                input: {uuid: $uuid, name: "Test Org Unit", user_key: $user_key, org_unit_type: $org_unit_type, validity: {from: $from, to: $to}}
               ) {
                 uuid
               }
             }
             """)
         variables: dict[str, object] = {
+            "uuid": uuid,
             "user_key": user_key,
             "org_unit_type": org_unit_type,
+            "from": from_,
+            "to": to,
         }
         response = await self.execute(query=query, variables=variables)
         data = self.get_data(response)
         return TestingCreateOrgUnit.parse_obj(data).org_unit_create
+
+    async def _testing__update_org_unit(
+        self,
+        uuid: UUID,
+        name: str,
+        from_: datetime,
+        to: Union[Optional[datetime], UnsetType] = UNSET,
+    ) -> TestingUpdateOrgUnitOrgUnitUpdate:
+        query = gql("""
+            mutation _Testing_UpdateOrgUnit($uuid: UUID!, $name: String!, $from: DateTime!, $to: DateTime = null) {
+              org_unit_update(
+                input: {uuid: $uuid, name: $name, validity: {from: $from, to: $to}}
+              ) {
+                uuid
+              }
+            }
+            """)
+        variables: dict[str, object] = {
+            "uuid": uuid,
+            "name": name,
+            "from": from_,
+            "to": to,
+        }
+        response = await self.execute(query=query, variables=variables)
+        data = self.get_data(response)
+        return TestingUpdateOrgUnit.parse_obj(data).org_unit_update

@@ -56,6 +56,8 @@ from ._testing__get_employee import TestingGetEmployeeEmployeesObjectsValidities
 from ._testing__get_org_unit_type import TestingGetOrgUnitType
 from ._testing__get_org_unit_type import TestingGetOrgUnitTypeClasses
 from ._testing__get_org_unit_type import TestingGetOrgUnitTypeClassesObjects
+from ._testing__update_org_unit import TestingUpdateOrgUnit
+from ._testing__update_org_unit import TestingUpdateOrgUnitOrgUnitUpdate
 from .async_base_client import AsyncBaseClient
 from .base_model import BaseModel
 from .client import GraphQLClient
@@ -593,6 +595,8 @@ __all__ = [
     "TestingGetOrgUnitType",
     "TestingGetOrgUnitTypeClasses",
     "TestingGetOrgUnitTypeClassesObjects",
+    "TestingUpdateOrgUnit",
+    "TestingUpdateOrgUnitOrgUnitUpdate",
     "UuidsBoundClassFilter",
     "UuidsBoundEmployeeFilter",
     "UuidsBoundEngagementFilter",
