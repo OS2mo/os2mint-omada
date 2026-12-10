@@ -365,14 +365,34 @@ query _Testing_GetOrgUnitType {
   }
 }
 
-mutation _Testing_CreateOrgUnit($user_key: String!, $org_unit_type: UUID!) {
+mutation _Testing_CreateOrgUnit(
+  $uuid: UUID = null
+  $user_key: String!
+  $org_unit_type: UUID!
+  $from: DateTime!
+  $to: DateTime = null
+) {
   org_unit_create(
     input: {
+      uuid: $uuid
       name: "Test Org Unit"
       user_key: $user_key
       org_unit_type: $org_unit_type
-      validity: { from: "2010-02-03" }
+      validity: { from: $from, to: $to }
     }
+  ) {
+    uuid
+  }
+}
+
+mutation _Testing_UpdateOrgUnit(
+  $uuid: UUID!
+  $name: String!
+  $from: DateTime!
+  $to: DateTime = null
+) {
+  org_unit_update(
+    input: { uuid: $uuid, name: $name, validity: { from: $from, to: $to } }
   ) {
     uuid
   }
