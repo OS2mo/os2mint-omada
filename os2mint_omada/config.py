@@ -3,11 +3,13 @@
 from pathlib import Path
 from typing import Literal
 
+import httpx
 from fastramqpi.config import Settings as FastRAMQPISettings
 from fastramqpi.ramqp.config import AMQPConnectionSettings
 from pydantic import AnyHttpUrl
 from pydantic import BaseModel
 from pydantic import BaseSettings
+from pydantic import parse_obj_as
 from pydantic import validator
 
 
@@ -24,8 +26,6 @@ class OmadaAMQPConnectionSettings(AMQPConnectionSettings):
 
 
 class OmadaSettings(BaseModel):
-    # Base URL used for the MO to Omada synchronisation (Frederikshavn only):
-    base_url: AnyHttpUrl | None = None
     # OData view: http://omada.example.org/OData/DataObjects/Identity?viewid=xxxxx
     url: AnyHttpUrl
     oidc: OmadaOIDCSettings | None = None
@@ -33,6 +33,18 @@ class OmadaSettings(BaseModel):
     amqp: OmadaAMQPConnectionSettings
     interval: int = 600
     persistence_file: Path = Path("/data/omada.json")
+
+    @property
+    def base_url(self) -> AnyHttpUrl:
+        """Base URL of the Omada instance, derived from the OData view URL.
+
+        Used for the MO to Omada synchronisation (Frederikshavn only), e.g.
+        http://omada.example.org for the OData view
+        http://omada.example.org/OData/DataObjects/Identity?viewid=xxxxx.
+        """
+        # The raw path contains both the path and the query
+        base_url = httpx.URL(self.url).copy_with(raw_path=b"")
+        return parse_obj_as(AnyHttpUrl, str(base_url))
 
     @validator("persistence_file", always=True)
     def persistence_directory_exists(cls, persistence_file: Path) -> Path:

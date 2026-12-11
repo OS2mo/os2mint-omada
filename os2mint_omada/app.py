@@ -44,10 +44,9 @@ async def omada_client_lifespan(
         fastramqpi: The FastRAMQPI application.
         settings: Omada-specific settings.
     """
-    if settings.base_url is None or settings.oidc is None:
+    if settings.oidc is None:
         raise ValueError(
-            "OMADA__BASE_URL and OMADA__OIDC__* must be set to synchronise "
-            "org units from MO to Omada"
+            "OMADA__OIDC__* must be set to synchronise org units from MO to Omada"
         )
     async with create_omada_client(
         base_url=settings.base_url,
