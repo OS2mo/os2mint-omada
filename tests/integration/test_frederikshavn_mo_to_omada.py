@@ -22,6 +22,9 @@ OMADA_BASE_URL = "http://fake-omada-org-unit-api"
 OMADA_ORG_UNIT_URL = f"{OMADA_BASE_URL}/OData/DataObjects/OrgUnit"
 OMADA_TOKEN_ENDPOINT = f"{OMADA_BASE_URL}/token"
 
+# UUID of the MO org unit in the update tests, known before it is created in MO
+ORG_UNIT_UUID = UUID("5b3a1f0e-7c2d-4e8a-9f61-3d2c8b7a4e10")
+
 
 @pytest.fixture(autouse=True)
 def mo_to_omada_settings(monkeypatch: MonkeyPatch) -> None:
@@ -55,6 +58,33 @@ def omada_create_org_unit(respx_mock: MockRouter) -> Route:
         return Response(200, json={"Id": 1001, **json.loads(request.content)})
 
     return respx_mock.post(OMADA_ORG_UNIT_URL).mock(side_effect=create)
+
+
+@pytest.fixture
+def omada_org_unit(omada_get_org_units: Route) -> dict:
+    """Omada contains the org unit, matching the MO org unit created in the tests."""
+    org_unit = {
+        "Id": 1001,
+        "UId": str(ORG_UNIT_UUID),
+        "OUID": "1234",
+        "NAME": "Test Org Unit",
+        "PARENTOU": None,
+        "OUTYPE": {"UId": "1c3f12ec-862f-45b0-ab4b-23562708c430"},
+        "C_DEPARTMENTTYPE": "Afdeling",
+    }
+    omada_get_org_units.respond(json={"value": [org_unit]})
+    return org_unit
+
+
+@pytest.fixture
+def omada_update_org_unit(respx_mock: MockRouter, omada_org_unit: dict) -> Route:
+    """Omada returns the updated org unit."""
+
+    def update(request: Request) -> Response:
+        return Response(200, json={**omada_org_unit, **json.loads(request.content)})
+
+    url = f"{OMADA_ORG_UNIT_URL}({omada_org_unit['Id']})"
+    return respx_mock.put(url).mock(side_effect=update)
 
 
 @pytest.fixture
@@ -160,3 +190,83 @@ async def test_future_mo_org_unit_is_created_in_omada_today(
         }
 
     await verify()
+
+
+@pytest.mark.integration_test
+async def test_past_mo_org_unit_update_is_not_synced_to_omada(
+    test_client: AsyncClient,
+    omada_create_org_unit: Route,
+    omada_update_org_unit: Route,
+    graphql_client: GraphQLClient,
+    org_unit_type_uuid: UUID,
+) -> None:
+    # Arrange
+    await graphql_client._testing__create_org_unit(
+        uuid=ORG_UNIT_UUID,
+        user_key="1234",
+        org_unit_type=org_unit_type_uuid,
+        from_=datetime.now(tz=MO_TZ) - timedelta(days=365),
+        to=None,
+    )
+
+    # Act
+    await graphql_client._testing__update_org_unit(
+        uuid=ORG_UNIT_UUID,
+        name="Old Name",
+        from_=datetime.now(tz=MO_TZ) - timedelta(days=365),
+        to=datetime.now(tz=MO_TZ) - timedelta(days=30),
+    )
+    # MO's event system also delivers the event, but posting it ourselves lets us
+    # know when the synchronisation has finished.
+    response = await test_client.post(
+        "/events/mo/org-unit",
+        json={"subject": str(ORG_UNIT_UUID), "priority": 0},
+    )
+    response.raise_for_status()
+
+    # Assert
+    assert not omada_create_org_unit.called
+    assert not omada_update_org_unit.called
+
+
+@pytest.mark.integration_test
+async def test_current_mo_org_unit_update_is_synced_to_omada(
+    test_client: AsyncClient,
+    omada_create_org_unit: Route,
+    omada_update_org_unit: Route,
+    graphql_client: GraphQLClient,
+    org_unit_type_uuid: UUID,
+) -> None:
+    """An update which affects the current org unit takes effect at once."""
+    # Arrange
+    await graphql_client._testing__create_org_unit(
+        uuid=ORG_UNIT_UUID,
+        user_key="1234",
+        org_unit_type=org_unit_type_uuid,
+        from_=datetime.now(tz=MO_TZ) - timedelta(days=365),
+        to=None,
+    )
+
+    # Act
+    await graphql_client._testing__update_org_unit(
+        uuid=ORG_UNIT_UUID,
+        name="New Name",
+        from_=datetime.now(tz=MO_TZ) - timedelta(days=365),
+        to=None,
+    )
+
+    # Assert
+    @retry()
+    async def verify() -> None:
+        # Both the create and the update events from MO may result in an update
+        request = omada_update_org_unit.calls.last.request
+        assert json.loads(request.content) == {
+            "OUID": "1234",
+            "NAME": "New Name",
+            "PARENTOU": None,
+            "OUTYPE": {"UId": "1c3f12ec-862f-45b0-ab4b-23562708c430"},
+            "C_DEPARTMENTTYPE": "Afdeling",
+        }
+
+    await verify()
+    assert not omada_create_org_unit.called
