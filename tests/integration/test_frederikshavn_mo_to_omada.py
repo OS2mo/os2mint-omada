@@ -88,6 +88,12 @@ def omada_update_org_unit(respx_mock: MockRouter, omada_org_unit: dict) -> Route
 
 
 @pytest.fixture
+def omada_delete_org_unit(respx_mock: MockRouter, omada_org_unit: dict) -> Route:
+    url = f"{OMADA_ORG_UNIT_URL}({omada_org_unit['Id']})"
+    return respx_mock.delete(url).respond(200)
+
+
+@pytest.fixture
 async def org_unit_type_uuid(graphql_client: GraphQLClient) -> UUID:
     r_ou_type = await graphql_client._testing__get_org_unit_type()
     return one(r_ou_type.objects).uuid
@@ -270,3 +276,34 @@ async def test_current_mo_org_unit_update_is_synced_to_omada(
 
     await verify()
     assert not omada_create_org_unit.called
+
+
+@pytest.mark.integration_test
+async def test_expired_mo_org_unit_is_deleted_in_omada(
+    test_client: AsyncClient,
+    omada_create_org_unit: Route,
+    omada_update_org_unit: Route,
+    omada_delete_org_unit: Route,
+    graphql_client: GraphQLClient,
+    org_unit_type_uuid: UUID,
+) -> None:
+    """The org unit is deleted in Omada when its last MO validity has passed."""
+    # Arrange: the org unit exists in Omada (omada_org_unit)
+
+    # Act
+    await graphql_client._testing__create_org_unit(
+        uuid=ORG_UNIT_UUID,
+        user_key="1234",
+        org_unit_type=org_unit_type_uuid,
+        from_=datetime.now(tz=MO_TZ) - timedelta(days=365),
+        to=datetime.now(tz=MO_TZ) - timedelta(days=30),
+    )
+
+    # Assert
+    @retry()
+    async def verify() -> None:
+        assert omada_delete_org_unit.called
+
+    await verify()
+    assert not omada_create_org_unit.called
+    assert not omada_update_org_unit.called
