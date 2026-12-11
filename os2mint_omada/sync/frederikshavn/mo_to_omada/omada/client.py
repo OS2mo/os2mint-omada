@@ -1,14 +1,9 @@
 # SPDX-FileCopyrightText: Magenta ApS <https://magenta.dk>
 # SPDX-License-Identifier: MPL-2.0
-from contextlib import asynccontextmanager
 from typing import Any
-from typing import AsyncIterator
 
 import structlog
-from fastramqpi.raclients.auth import AuthenticatedAsyncHTTPXClient
 from httpx import AsyncClient
-from pydantic import AnyHttpUrl
-from pydantic import parse_obj_as
 
 from os2mint_omada.sync.frederikshavn.mo_to_omada.models import OmadaOrgUnit
 
@@ -21,11 +16,9 @@ class OmadaClient:
     def __init__(self, client: AsyncClient) -> None:
         """Client for the Omada OData API.
 
-        Use `create_omada_client` to get an instance with an authenticated
-        HTTP client.
-
         Args:
-            client: HTTPX client with the base URL of the Omada instance.
+            client: Authenticated HTTPX client with the base URL of the Omada
+             instance.
         """
         self.client = client
 
@@ -144,42 +137,3 @@ class OmadaClient:
         }
 
         return attributes
-
-
-@asynccontextmanager
-async def create_omada_client(
-    base_url: str,
-    token_url: str,
-    scope: str,
-    client_id: str,
-    client_secret: str,
-    timeout: float = 60,
-) -> AsyncIterator[OmadaClient]:
-    """Create an Omada client which authenticates using OpenID Connect.
-
-    The token is fetched with grant_type=client_credentials (and refreshed
-    when it expires) automatically and sent in an "Authorization: Bearer"
-    header. The underlying HTTP client is closed when the context exits.
-
-    Args:
-        base_url: Base URL of the Omada instance, e.g.
-         https://demo-dev.omada.cloud.
-        token_url: OpenID Connect token endpoint.
-        scope: Scope to request the token for, e.g.
-         https://demo-dev.omada.cloud/.default.
-        client_id: OpenID Connect client ID.
-        client_secret: OpenID Connect client secret.
-        timeout: HTTP timeout in seconds.
-
-    Yields:
-        Authenticated Omada client.
-    """
-    async with AuthenticatedAsyncHTTPXClient(
-        base_url=base_url,
-        token_endpoint=parse_obj_as(AnyHttpUrl, token_url),
-        scope=scope,
-        client_id=client_id,
-        client_secret=client_secret,
-        timeout=timeout,
-    ) as http_client:
-        yield OmadaClient(http_client)
