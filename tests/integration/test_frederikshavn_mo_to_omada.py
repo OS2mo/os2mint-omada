@@ -31,10 +31,6 @@ ORG_UNIT_UUID = UUID("5b3a1f0e-7c2d-4e8a-9f61-3d2c8b7a4e10")
 def mo_to_omada_settings(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setenv("CUSTOMER", "frederikshavn")
     monkeypatch.setenv("ENABLE_MO_TO_OMADA", "true")
-    monkeypatch.setenv("OMADA__OIDC__CLIENT_ID", "client_id")
-    monkeypatch.setenv("OMADA__OIDC__CLIENT_SECRET", "client_secret")
-    monkeypatch.setenv("OMADA__OIDC__SCOPE", "scope")
-    monkeypatch.setenv("OMADA__OIDC__TOKEN_ENDPOINT", OMADA_TOKEN_ENDPOINT)
 
 
 @pytest.fixture(autouse=True)

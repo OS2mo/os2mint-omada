@@ -35,6 +35,10 @@ async def omada_mock(respx_mock: MockRouter) -> Callable[[list], None]:
 @pytest.fixture
 async def app(monkeypatch: MonkeyPatch, tmp_path: Path) -> FastAPI:
     monkeypatch.setenv("OMADA__URL", "http://fake-omada-api/")
+    monkeypatch.setenv("OMADA__OIDC__CLIENT_ID", "client_id")
+    monkeypatch.setenv("OMADA__OIDC__CLIENT_SECRET", "client_secret")
+    monkeypatch.setenv("OMADA__OIDC__SCOPE", "scope")
+    monkeypatch.setenv("OMADA__OIDC__TOKEN_ENDPOINT", "http://fake-omada-api/token")
     monkeypatch.setenv("OMADA__INTERVAL", "1")
     monkeypatch.setenv("OMADA__PERSISTENCE_FILE", str(tmp_path / "omada.json"))
 

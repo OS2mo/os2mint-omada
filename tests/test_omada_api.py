@@ -31,8 +31,13 @@ async def test_create_client_oidc_auth(omada_settings: OmadaSettings) -> None:
 
 
 @pytest.fixture
-async def omada_api(omada_settings: OmadaSettings) -> AsyncGenerator[OmadaAPI, None]:
+async def omada_api(
+    omada_settings: OmadaSettings, respx_mock: MockRouter
+) -> AsyncGenerator[OmadaAPI, None]:
     """Omada API."""
+    respx_mock.post(omada_settings.oidc.token_endpoint).respond(
+        json={"access_token": "token", "token_type": "Bearer", "expires_in": 3600}
+    )
     client = create_client(settings=omada_settings)
     async with client:
         yield OmadaAPI(url=omada_settings.url, client=client)
