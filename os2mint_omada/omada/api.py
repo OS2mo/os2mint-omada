@@ -92,8 +92,15 @@ def create_client(
     )
     if settings.oidc is not None:
         client_cls = AuthenticatedAsyncHTTPXClient
-        kwargs.update(**settings.oidc.dict())
+        kwargs.update(
+            client_id=settings.oidc.client_id,
+            client_secret=settings.oidc.client_secret.get_secret_value(),
+            token_endpoint=settings.oidc.token_endpoint,
+            scope=settings.oidc.scope,
+        )
 
-    logger.debug("Creating Omada client", kwargs=kwargs)
+    logger.debug(
+        "Creating Omada client", client_cls=client_cls.__name__, oidc=settings.oidc
+    )
     client = client_cls(**kwargs)
     return client

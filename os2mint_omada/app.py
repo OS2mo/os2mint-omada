@@ -83,7 +83,10 @@ def create_app() -> FastAPI:
         omada_http_client = AuthenticatedAsyncHTTPXClient(
             base_url=settings.omada.base_url,
             timeout=60,
-            **settings.omada.oidc.dict(),
+            client_id=settings.omada.oidc.client_id,
+            client_secret=settings.omada.oidc.client_secret.get_secret_value(),
+            token_endpoint=settings.omada.oidc.token_endpoint,
+            scope=settings.omada.oidc.scope,
         )
         fastramqpi.add_lifespan_manager(omada_http_client, priority=700)
         fastramqpi.add_context(omada_client=OmadaClient(omada_http_client))

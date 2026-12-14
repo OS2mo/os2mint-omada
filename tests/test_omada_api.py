@@ -25,7 +25,7 @@ async def test_create_client_oidc_auth(omada_settings: OmadaSettings) -> None:
     client = create_client(omada_settings)
     assert isinstance(client, AuthenticatedAsyncHTTPXClient)
     assert client.client_id == omada_settings.oidc.client_id
-    assert client.client_secret == omada_settings.oidc.client_secret
+    assert client.client_secret == omada_settings.oidc.client_secret.get_secret_value()
     assert client.token_endpoint == omada_settings.oidc.token_endpoint
     assert client.scope == omada_settings.oidc.scope
 

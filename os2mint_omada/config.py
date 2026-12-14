@@ -9,13 +9,14 @@ from fastramqpi.ramqp.config import AMQPConnectionSettings
 from pydantic import AnyHttpUrl
 from pydantic import BaseModel
 from pydantic import BaseSettings
+from pydantic import SecretStr
 from pydantic import parse_obj_as
 from pydantic import validator
 
 
 class OmadaOIDCSettings(BaseModel):
     client_id: str
-    client_secret: str
+    client_secret: SecretStr
     token_endpoint: AnyHttpUrl
     scope: str
 
