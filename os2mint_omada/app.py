@@ -76,10 +76,6 @@ def create_app() -> FastAPI:
 
     # MO to Omada
     if mo_to_omada:
-        if settings.omada.oidc is None:
-            raise ValueError(
-                "OMADA__OIDC__* must be set to synchronise org units from MO to Omada"
-            )
         omada_http_client = AuthenticatedAsyncHTTPXClient(
             base_url=settings.omada.base_url,
             timeout=60,

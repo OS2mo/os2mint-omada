@@ -29,7 +29,7 @@ class OmadaAMQPConnectionSettings(AMQPConnectionSettings):
 class OmadaSettings(BaseModel):
     # OData view: http://omada.example.org/OData/DataObjects/Identity?viewid=xxxxx
     url: AnyHttpUrl
-    oidc: OmadaOIDCSettings | None = None
+    oidc: OmadaOIDCSettings
 
     amqp: OmadaAMQPConnectionSettings
     interval: int = 600
