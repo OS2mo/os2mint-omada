@@ -76,3 +76,26 @@ async def get_org_unit(gql_client: GraphQLClient, uuid: UUID) -> MOOrgUnit | Non
         org_unit_type=first(unit_type.validities).name,
         postal_address=postal_address,
     )
+
+
+async def get_address_org_units(gql_client: GraphQLClient, uuid: UUID) -> set[UUID]:
+    """
+    Get the org units which a MO postal address belongs to, across all its
+    validities, e.g. both the old and the new org unit if the address was moved. This
+    latter scenario is very unlikely, but we should handle it since it is possible.
+
+    Args:
+         gql_client: the MO GraphQLClient
+         uuid: UUID of the MO address
+
+    Returns:
+        UUIDs of the org units. Empty if the address is not an org unit postal
+        address.
+    """
+    addresses = await gql_client.get_address_org_units(uuid=uuid)
+    return {
+        validity.org_unit_response.uuid
+        for address in addresses.objects
+        for validity in address.validities
+        if validity.org_unit_response is not None
+    }

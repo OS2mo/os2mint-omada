@@ -59,6 +59,14 @@ def create_app() -> FastAPI:
                 path="/events/mo/org-unit",
             )
         )
+        listeners.append(
+            Listener(
+                namespace="mo",
+                user_key="address",
+                routing_key="address",
+                path="/events/mo/address",
+            )
+        )
 
     fastramqpi = FastRAMQPI(
         application_name="omada",
