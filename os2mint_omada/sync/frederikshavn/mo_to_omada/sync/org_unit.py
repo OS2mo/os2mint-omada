@@ -10,6 +10,7 @@ from os2mint_omada.sync.frederikshavn.mo_to_omada.mo.org_unit import (
     get_org_unit as get_mo_org_unit,
 )
 from os2mint_omada.sync.frederikshavn.mo_to_omada.models import OmadaOrgUnit
+from os2mint_omada.sync.frederikshavn.mo_to_omada.models import OmadaRef
 from os2mint_omada.sync.frederikshavn.mo_to_omada.omada.client import OmadaClient
 
 logger = structlog.stdlib.get_logger()
@@ -18,9 +19,9 @@ logger = structlog.stdlib.get_logger()
 def _is_up_to_date(desired: OmadaOrgUnit, actual: OmadaOrgUnit) -> bool:
     """Whether the actual Omada org unit matches the desired one.
 
-    The id is only known by Omada and is therefore not compared.
+    The Id is only known by Omada and is therefore not compared.
     """
-    exclude = {"id"}
+    exclude = {"Id"}
     return desired.dict(exclude=exclude) == actual.dict(exclude=exclude)
 
 
@@ -60,17 +61,17 @@ async def sync_ou(
             return
         log.info("Org unit does not exist in MO: deleting it in Omada")
         # Org units read from Omada always have an id
-        assert omada_org_unit.id is not None
-        await omada_client.delete_org_unit(omada_org_unit.id)
+        assert omada_org_unit.Id is not None
+        await omada_client.delete_org_unit(omada_org_unit.Id)
         return
 
     # The Omada org unit according to MO
     desired = OmadaOrgUnit(
-        uid=org_unit_uuid,
-        ouid=mo_org_unit.user_key,
-        name=mo_org_unit.name,
-        parent_uid=mo_org_unit.parent,
-        c_departmenttype=mo_org_unit.org_unit_type,
+        UId=org_unit_uuid,
+        OUID=mo_org_unit.user_key,
+        NAME=mo_org_unit.name,
+        PARENTOU=OmadaRef(UId=mo_org_unit.parent) if mo_org_unit.parent else None,
+        C_DEPARTMENTTYPE=mo_org_unit.org_unit_type,
     )
 
     if omada_org_unit is None:
@@ -82,4 +83,4 @@ async def sync_ou(
         log.info("Omada org unit is up to date")
         return
     log.info("Omada org unit differs from MO: updating it")
-    await omada_client.update_org_unit(desired.copy(update={"id": omada_org_unit.id}))
+    await omada_client.update_org_unit(desired.copy(update={"Id": omada_org_unit.Id}))

@@ -12,13 +12,17 @@ class MOOrgUnit(BaseModel):
     org_unit_type: str
 
 
+class OmadaRef(BaseModel):
+    UId: UUID
+
+
 class OmadaOrgUnit(BaseModel):
     # Omada's ID of the org unit. None until the org unit is created in Omada.
-    id: int | None = None
-    uid: UUID
-    ouid: str
-    name: str
-    parent_uid: UUID | None
+    Id: int | None = None
+    UId: UUID
+    OUID: str
+    NAME: str
+    PARENTOU: OmadaRef | None
     # This value is fixed per customer
-    ou_type_uid: UUID = UUID("1c3f12ec-862f-45b0-ab4b-23562708c430")
-    c_departmenttype: str
+    OUTYPE: OmadaRef = OmadaRef(UId=UUID("1c3f12ec-862f-45b0-ab4b-23562708c430"))
+    C_DEPARTMENTTYPE: str

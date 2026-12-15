@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: Magenta ApS <https://magenta.dk>
 # SPDX-License-Identifier: MPL-2.0
-from typing import Any
-
 import structlog
+from fastapi.encoders import jsonable_encoder
 from httpx import AsyncClient
+from pydantic import parse_obj_as
 
 from os2mint_omada.sync.frederikshavn.mo_to_omada.models import OmadaOrgUnit
 
@@ -47,13 +47,13 @@ class OmadaClient:
 
         logger.debug("Retrieved Omada org units", org_units=org_units)
 
-        return [self._to_omada_org_unit(org_unit) for org_unit in org_units]
+        return parse_obj_as(list[OmadaOrgUnit], org_units)
 
     async def create_org_unit(self, org_unit: OmadaOrgUnit) -> OmadaOrgUnit:
         """Create an organisational unit (POST /OData/DataObjects/OrgUnit).
 
         Args:
-            org_unit: The Omada org unit to create. Its id is ignored, as it is
+            org_unit: The Omada org unit to create. Its Id is ignored, as it is
              assigned by Omada.
 
         Returns:
@@ -63,40 +63,40 @@ class OmadaClient:
 
         response = await self.client.post(
             self.ORG_UNIT_PATH,
-            json={"UId": str(org_unit.uid), **self._to_omada_attributes(org_unit)},
+            json=jsonable_encoder(org_unit, exclude={"Id"}),
         )
         response.raise_for_status()
 
-        return self._to_omada_org_unit(response.json())
+        return parse_obj_as(OmadaOrgUnit, response.json())
 
     async def update_org_unit(self, org_unit: OmadaOrgUnit) -> OmadaOrgUnit:
         """Update an organisational unit (PUT /OData/DataObjects/OrgUnit(id)).
 
         Args:
-            org_unit: The Omada org unit to update. Its id identifies the org unit
+            org_unit: The Omada org unit to update. Its Id identifies the org unit
              in Omada and must be set.
 
         Returns:
             The updated Omada org unit.
         """
-        if org_unit.id is None:
+        if org_unit.Id is None:
             raise ValueError("Cannot update an Omada org unit without an id")
 
         logger.info("Updating Omada org unit", org_unit=org_unit)
 
         response = await self.client.put(
-            self._org_unit_path(org_unit.id),
-            json=self._to_omada_attributes(org_unit),
+            self._org_unit_path(org_unit.Id),
+            json=jsonable_encoder(org_unit, exclude={"Id", "UId"}),
         )
         response.raise_for_status()
 
-        return self._to_omada_org_unit(response.json())
+        return parse_obj_as(OmadaOrgUnit, response.json())
 
     async def delete_org_unit(self, id: int) -> None:
         """Delete an organisational unit (DELETE /OData/DataObjects/OrgUnit(id)).
 
         Args:
-            id: Omada ID of the org unit (the "id" field, not "uid" or "OUID").
+            id: Omada ID of the org unit (the "Id" field, not "UId" or "OUID").
         """
         logger.info("Deleting Omada org unit", id=id)
 
@@ -105,35 +105,3 @@ class OmadaClient:
 
     def _org_unit_path(self, id: int) -> str:
         return f"{self.ORG_UNIT_PATH}({id})"
-
-    @staticmethod
-    def _to_omada_org_unit(org_unit: dict[str, Any]) -> OmadaOrgUnit:
-        """Convert a raw Omada org unit to an OmadaOrgUnit."""
-        # Reference attributes are returned as objects, e.g.
-        # {"Id": 1000, "UId": "...", "DisplayName": "...", "KeyValue": "..."}
-        parent = org_unit.get("PARENTOU")
-
-        return OmadaOrgUnit(
-            id=org_unit["Id"],
-            uid=org_unit["UId"],
-            ouid=org_unit["OUID"],
-            name=org_unit["NAME"],
-            parent_uid=parent["UId"] if parent else None,
-            ou_type_uid=org_unit["OUTYPE"]["UId"],
-            c_departmenttype=org_unit["C_DEPARTMENTTYPE"],
-        )
-
-    @staticmethod
-    def _to_omada_attributes(org_unit: OmadaOrgUnit) -> dict[str, Any]:
-        """Convert an OmadaOrgUnit to the attributes sent to Omada."""
-        attributes: dict[str, Any] = {
-            "OUID": org_unit.ouid,
-            "NAME": org_unit.name,
-            "PARENTOU": (
-                {"UId": str(org_unit.parent_uid)} if org_unit.parent_uid else None
-            ),
-            "OUTYPE": {"UId": str(org_unit.ou_type_uid)},
-            "C_DEPARTMENTTYPE": org_unit.c_departmenttype,
-        }
-
-        return attributes
