@@ -67,6 +67,9 @@ def omada_org_unit(omada_get_org_units: Route) -> dict:
         "PARENTOU": None,
         "OUTYPE": {"UId": "1c3f12ec-862f-45b0-ab4b-23562708c430"},
         "C_DEPARTMENTTYPE": "Afdeling",
+        "C_STREETADDRESS": None,
+        "C_POSTALCODE": None,
+        "CITY": None,
     }
     omada_get_org_units.respond(json={"value": [org_unit]})
     return org_unit
@@ -154,6 +157,9 @@ async def test_current_mo_org_unit_is_created_in_omada(
             "PARENTOU": None,
             "OUTYPE": {"UId": "1c3f12ec-862f-45b0-ab4b-23562708c430"},
             "C_DEPARTMENTTYPE": "Afdeling",
+            "C_STREETADDRESS": None,
+            "C_POSTALCODE": None,
+            "CITY": None,
         }
 
     await verify()
@@ -189,6 +195,9 @@ async def test_future_mo_org_unit_is_created_in_omada_today(
             "PARENTOU": None,
             "OUTYPE": {"UId": "1c3f12ec-862f-45b0-ab4b-23562708c430"},
             "C_DEPARTMENTTYPE": "Afdeling",
+            "C_STREETADDRESS": None,
+            "C_POSTALCODE": None,
+            "CITY": None,
         }
 
     await verify()
@@ -268,6 +277,9 @@ async def test_current_mo_org_unit_update_is_synced_to_omada(
             "PARENTOU": None,
             "OUTYPE": {"UId": "1c3f12ec-862f-45b0-ab4b-23562708c430"},
             "C_DEPARTMENTTYPE": "Afdeling",
+            "C_STREETADDRESS": None,
+            "C_POSTALCODE": None,
+            "CITY": None,
         }
 
     await verify()
