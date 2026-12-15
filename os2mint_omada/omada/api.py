@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
 from typing import Iterable
-from typing import Type
 
 import structlog
 from fastramqpi.raclients.auth import AuthenticatedAsyncHTTPXClient
@@ -76,24 +74,19 @@ class OmadaAPI:
         return list(flatten(users))
 
 
-def create_client(
-    settings: OmadaSettings,
-) -> AsyncClient | AuthenticatedAsyncHTTPXClient:
+def create_client(settings: OmadaSettings) -> AuthenticatedAsyncHTTPXClient:
     """Create HTTPX Client for the Omada API.
 
     Args:
         settings: Omada-specific settings.
 
-    Returns: HTTPX Client.
+    Returns: HTTPX Client which authenticates using OpenID Connect.
     """
-    client_cls: Type[AsyncClient | AuthenticatedAsyncHTTPXClient] = AsyncClient
-    kwargs: dict[str, Any] = dict(
+    logger.debug("Creating Omada client", oidc=settings.oidc)
+    return AuthenticatedAsyncHTTPXClient(
         timeout=60,
+        client_id=settings.oidc.client_id,
+        client_secret=settings.oidc.client_secret.get_secret_value(),
+        token_endpoint=settings.oidc.token_endpoint,
+        scope=settings.oidc.scope,
     )
-    if settings.oidc is not None:
-        client_cls = AuthenticatedAsyncHTTPXClient
-        kwargs.update(**settings.oidc.dict())
-
-    logger.debug("Creating Omada client", kwargs=kwargs)
-    client = client_cls(**kwargs)
-    return client

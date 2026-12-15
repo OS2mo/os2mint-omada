@@ -19,6 +19,11 @@ def create_app(values: list | None = None) -> FastAPI:
 
     app = FastAPI()
 
+    @app.post("/token")
+    async def token() -> dict:
+        """OpenID Connect token endpoint."""
+        return {"access_token": "token", "token_type": "Bearer", "expires_in": 3600}
+
     @app.get("/")
     async def get(request: Request) -> dict:
         """Incredibly basic Omada OData implementation.

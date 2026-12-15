@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: MPL-2.0
 
 from fastapi import FastAPI
+from fastramqpi.events import GraphQLEvents
+from fastramqpi.events import Listener
 from fastramqpi.main import FastRAMQPI
+from fastramqpi.raclients.auth import AuthenticatedAsyncHTTPXClient
 from fastramqpi.ramqp import AMQPSystem
 
 from os2mint_omada import api
@@ -15,6 +18,10 @@ from os2mint_omada.sync.frederikshavn.events import mo_router as frederikshavn_m
 from os2mint_omada.sync.frederikshavn.events import (
     omada_router as frederikshavn_omada_router,
 )
+from os2mint_omada.sync.frederikshavn.mo_to_omada.events import (
+    router as frederikshavn_mo_to_omada_router,
+)
+from os2mint_omada.sync.frederikshavn.mo_to_omada.omada.client import OmadaClient
 from os2mint_omada.sync.silkeborg.events import mo_router as silkeborg_mo_router
 from os2mint_omada.sync.silkeborg.events import omada_router as silkeborg_omada_router
 
@@ -28,28 +35,58 @@ def create_app() -> FastAPI:
     Returns: FastAPI application.
     """
     settings = Settings()
-    fastramqpi = FastRAMQPI(
-        application_name="omada",
-        settings=settings.fastramqpi,
-        graphql_version=22,
-        graphql_client_cls=GraphQLClient,
-    )
-    fastramqpi.add_context(settings=settings)
-    context = fastramqpi.get_context()
 
     match settings.customer:
         case "frederikshavn":
             mo_router = frederikshavn_mo_router
             omada_router = frederikshavn_omada_router
+            # TODO: set to True once the enable_mo_to_omada flag is removed
+            mo_to_omada = settings.enable_mo_to_omada
         case "silkeborg":
             mo_router = silkeborg_mo_router
             omada_router = silkeborg_omada_router
+            mo_to_omada = False
         case _:
             raise ValueError("Improperly configured")
+
+    listeners = []
+    if mo_to_omada:
+        listeners.append(
+            Listener(
+                namespace="mo",
+                user_key="org_unit",
+                routing_key="org_unit",
+                path="/events/mo/org-unit",
+            )
+        )
+
+    fastramqpi = FastRAMQPI(
+        application_name="omada",
+        settings=settings.fastramqpi,
+        graphql_version=30,
+        graphql_client_cls=GraphQLClient,
+        graphql_events=GraphQLEvents(declare_listeners=listeners),
+    )
+    fastramqpi.add_context(settings=settings)
+    context = fastramqpi.get_context()
 
     # FastAPI router
     app = fastramqpi.get_app()
     app.include_router(api.router)
+
+    # MO to Omada
+    if mo_to_omada:
+        omada_http_client = AuthenticatedAsyncHTTPXClient(
+            base_url=settings.omada.base_url,
+            timeout=60,
+            client_id=settings.omada.oidc.client_id,
+            client_secret=settings.omada.oidc.client_secret.get_secret_value(),
+            token_endpoint=settings.omada.oidc.token_endpoint,
+            scope=settings.omada.oidc.scope,
+        )
+        fastramqpi.add_lifespan_manager(omada_http_client, priority=700)
+        fastramqpi.add_context(omada_client=OmadaClient(omada_http_client))
+        app.include_router(frederikshavn_mo_to_omada_router)
 
     # MO AMQP
     mo_amqp_system = fastramqpi.get_amqpsystem()
