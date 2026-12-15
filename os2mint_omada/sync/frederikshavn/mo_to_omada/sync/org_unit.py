@@ -66,12 +66,16 @@ async def sync_ou(
         return
 
     # The Omada org unit according to MO
+    address = mo_org_unit.postal_address
     desired = OmadaOrgUnit(
         UId=org_unit_uuid,
         OUID=mo_org_unit.user_key,
         NAME=mo_org_unit.name,
         PARENTOU=OmadaRef(UId=mo_org_unit.parent) if mo_org_unit.parent else None,
         C_DEPARTMENTTYPE=mo_org_unit.org_unit_type,
+        C_STREETADDRESS=address.street if address else None,
+        C_POSTALCODE=address.postal_code if address else None,
+        CITY=address.city if address else None,
     )
 
     if omada_org_unit is None:
