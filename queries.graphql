@@ -403,29 +403,6 @@ mutation _Testing_CreateEmployee(
   }
 }
 
-query _Testing_GetOrgUnitType {
-  classes(
-    filter: { facet: { user_keys: "org_unit_type" }, user_keys: "Afdeling" }
-  ) {
-    objects {
-      uuid
-    }
-  }
-}
-
-query _Testing_GetOrgUnitAddressType {
-  classes(
-    filter: {
-      facet: { user_keys: "org_unit_address_type" }
-      user_keys: "Adresse"
-    }
-  ) {
-    objects {
-      uuid
-    }
-  }
-}
-
 mutation _Testing_CreateOrgUnit(
   $uuid: UUID = null
   $user_key: String!
