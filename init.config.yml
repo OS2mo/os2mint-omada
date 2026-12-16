@@ -45,6 +45,11 @@ facets:
     not_applicable:
       title: "N/A"
       scope: "TEXT"
+  org_unit_address_type:
+    # Frederikshavn: the postal address synchronised to Omada
+    Adresse:
+      title: "Adresse"
+      scope: "DAR"
   org_unit_type:
     Afdeling:
       title: "Afdeling"
