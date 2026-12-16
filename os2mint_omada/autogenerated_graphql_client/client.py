@@ -11,10 +11,6 @@ from ._testing__create_org_unit import TestingCreateOrgUnit
 from ._testing__create_org_unit import TestingCreateOrgUnitOrgUnitCreate
 from ._testing__get_employee import TestingGetEmployee
 from ._testing__get_employee import TestingGetEmployeeEmployees
-from ._testing__get_org_unit_address_type import TestingGetOrgUnitAddressType
-from ._testing__get_org_unit_address_type import TestingGetOrgUnitAddressTypeClasses
-from ._testing__get_org_unit_type import TestingGetOrgUnitType
-from ._testing__get_org_unit_type import TestingGetOrgUnitTypeClasses
 from ._testing__update_address import TestingUpdateAddress
 from ._testing__update_address import TestingUpdateAddressAddressUpdate
 from ._testing__update_org_unit import TestingUpdateOrgUnit
@@ -634,40 +630,6 @@ class GraphQLClient(AsyncBaseClient):
         response = await self.execute(query=query, variables=variables)
         data = self.get_data(response)
         return TestingCreateEmployee.parse_obj(data).employee_create
-
-    async def _testing__get_org_unit_type(self) -> TestingGetOrgUnitTypeClasses:
-        query = gql("""
-            query _Testing_GetOrgUnitType {
-              classes(filter: {facet: {user_keys: "org_unit_type"}, user_keys: "Afdeling"}) {
-                objects {
-                  uuid
-                }
-              }
-            }
-            """)
-        variables: dict[str, object] = {}
-        response = await self.execute(query=query, variables=variables)
-        data = self.get_data(response)
-        return TestingGetOrgUnitType.parse_obj(data).classes
-
-    async def _testing__get_org_unit_address_type(
-        self,
-    ) -> TestingGetOrgUnitAddressTypeClasses:
-        query = gql("""
-            query _Testing_GetOrgUnitAddressType {
-              classes(
-                filter: {facet: {user_keys: "org_unit_address_type"}, user_keys: "Adresse"}
-              ) {
-                objects {
-                  uuid
-                }
-              }
-            }
-            """)
-        variables: dict[str, object] = {}
-        response = await self.execute(query=query, variables=variables)
-        data = self.get_data(response)
-        return TestingGetOrgUnitAddressType.parse_obj(data).classes
 
     async def _testing__create_org_unit(
         self,

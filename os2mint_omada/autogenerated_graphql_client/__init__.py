@@ -53,14 +53,6 @@ from ._testing__get_employee import (
     TestingGetEmployeeEmployeesObjectsValiditiesItusersValidity,
 )
 from ._testing__get_employee import TestingGetEmployeeEmployeesObjectsValiditiesValidity
-from ._testing__get_org_unit_address_type import TestingGetOrgUnitAddressType
-from ._testing__get_org_unit_address_type import TestingGetOrgUnitAddressTypeClasses
-from ._testing__get_org_unit_address_type import (
-    TestingGetOrgUnitAddressTypeClassesObjects,
-)
-from ._testing__get_org_unit_type import TestingGetOrgUnitType
-from ._testing__get_org_unit_type import TestingGetOrgUnitTypeClasses
-from ._testing__get_org_unit_type import TestingGetOrgUnitTypeClassesObjects
 from ._testing__update_address import TestingUpdateAddress
 from ._testing__update_address import TestingUpdateAddressAddressUpdate
 from ._testing__update_org_unit import TestingUpdateOrgUnit
@@ -631,12 +623,6 @@ __all__ = [
     "TestingGetEmployeeEmployeesObjectsValiditiesItusersItsystem",
     "TestingGetEmployeeEmployeesObjectsValiditiesItusersValidity",
     "TestingGetEmployeeEmployeesObjectsValiditiesValidity",
-    "TestingGetOrgUnitAddressType",
-    "TestingGetOrgUnitAddressTypeClasses",
-    "TestingGetOrgUnitAddressTypeClassesObjects",
-    "TestingGetOrgUnitType",
-    "TestingGetOrgUnitTypeClasses",
-    "TestingGetOrgUnitTypeClassesObjects",
     "TestingUpdateAddress",
     "TestingUpdateAddressAddressUpdate",
     "TestingUpdateOrgUnit",
