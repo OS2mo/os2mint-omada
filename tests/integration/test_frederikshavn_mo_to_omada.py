@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Magenta ApS <https://magenta.dk>
 # SPDX-License-Identifier: MPL-2.0
 import json
+import re
 from datetime import datetime
 from datetime import timedelta
 from uuid import UUID
@@ -21,6 +22,9 @@ from os2mint_omada.util import MO_TZ
 # Derived from OMADA__URL, which is set by the app fixture in conftest.py
 OMADA_BASE_URL = "http://fake-omada-api"
 OMADA_ORG_UNIT_URL = f"{OMADA_BASE_URL}/OData/DataObjects/OrgUnit"
+OMADA_ORG_UNIT_ID_URL_REGEX = (
+    re.escape(OMADA_ORG_UNIT_URL) + r"\((?P<org_unit_id>\d+)\)"
+)
 OMADA_TOKEN_ENDPOINT = f"{OMADA_BASE_URL}/token"
 
 # UUID of the MO org unit in the update tests, known before it is created in MO
@@ -40,24 +44,82 @@ def omada_token(respx_mock: MockRouter) -> None:
     )
 
 
-@pytest.fixture(autouse=True)
-def omada_get_org_units(respx_mock: MockRouter) -> Route:
-    """Omada contains no org units."""
-    return respx_mock.get(OMADA_ORG_UNIT_URL).respond(json={"value": []})
+@pytest.fixture
+def omada_org_units() -> dict[int, dict]:
+    """The org units in the fake Omada, by Id. Omada contains no org units."""
+    return {}
 
 
 @pytest.fixture(autouse=True)
-def omada_create_org_unit(respx_mock: MockRouter) -> Route:
-    """Omada returns the created org unit with an Id assigned."""
+def omada_get_org_units(
+    respx_mock: MockRouter, omada_org_units: dict[int, dict]
+) -> Route:
+    """Omada returns the org units, optionally filtered on UId."""
+
+    def get(request: Request) -> Response:
+        org_units = list(omada_org_units.values())
+        odata_filter = request.url.params.get("$filter")
+        if odata_filter is not None:
+            # The only filter we use, e.g. "UId eq <uuid>"
+            key, operator, value = odata_filter.split(" ")
+            assert (key, operator) == ("UId", "eq")
+            org_units = [o for o in org_units if o["UId"] == value]
+        return Response(200, json={"value": org_units})
+
+    return respx_mock.get(OMADA_ORG_UNIT_URL).mock(side_effect=get)
+
+
+@pytest.fixture(autouse=True)
+def omada_create_org_unit(
+    respx_mock: MockRouter, omada_org_units: dict[int, dict]
+) -> Route:
+    """Omada stores the org unit and returns it with an Id assigned."""
 
     def create(request: Request) -> Response:
-        return Response(200, json={"Id": 1001, **json.loads(request.content)})
+        org_unit_id = max(omada_org_units, default=1000) + 1
+        org_unit = {"Id": org_unit_id, **json.loads(request.content)}
+        omada_org_units[org_unit_id] = org_unit
+        return Response(200, json=org_unit)
 
     return respx_mock.post(OMADA_ORG_UNIT_URL).mock(side_effect=create)
 
 
+@pytest.fixture(autouse=True)
+def omada_update_org_unit(
+    respx_mock: MockRouter, omada_org_units: dict[int, dict]
+) -> Route:
+    """Omada updates the stored org unit and returns it."""
+
+    def update(request: Request, org_unit_id: str) -> Response:
+        org_unit = omada_org_units.get(int(org_unit_id))
+        if org_unit is None:
+            return Response(404)
+        org_unit.update(json.loads(request.content))
+        return Response(200, json=org_unit)
+
+    return respx_mock.put(url__regex=OMADA_ORG_UNIT_ID_URL_REGEX).mock(
+        side_effect=update
+    )
+
+
+@pytest.fixture(autouse=True)
+def omada_delete_org_unit(
+    respx_mock: MockRouter, omada_org_units: dict[int, dict]
+) -> Route:
+    """Omada deletes the stored org unit."""
+
+    def delete(request: Request, org_unit_id: str) -> Response:
+        if omada_org_units.pop(int(org_unit_id), None) is None:
+            return Response(404)
+        return Response(200)
+
+    return respx_mock.delete(url__regex=OMADA_ORG_UNIT_ID_URL_REGEX).mock(
+        side_effect=delete
+    )
+
+
 @pytest.fixture
-def omada_org_unit(omada_get_org_units: Route) -> dict:
+def omada_org_unit(omada_org_units: dict[int, dict]) -> dict:
     """Omada contains the org unit, matching the MO org unit created in the tests."""
     org_unit = {
         "Id": 1001,
@@ -71,25 +133,8 @@ def omada_org_unit(omada_get_org_units: Route) -> dict:
         "C_POSTALCODE": None,
         "CITY": None,
     }
-    omada_get_org_units.respond(json={"value": [org_unit]})
+    omada_org_units[1001] = org_unit
     return org_unit
-
-
-@pytest.fixture
-def omada_update_org_unit(respx_mock: MockRouter, omada_org_unit: dict) -> Route:
-    """Omada returns the updated org unit."""
-
-    def update(request: Request) -> Response:
-        return Response(200, json={**omada_org_unit, **json.loads(request.content)})
-
-    url = f"{OMADA_ORG_UNIT_URL}({omada_org_unit['Id']})"
-    return respx_mock.put(url).mock(side_effect=update)
-
-
-@pytest.fixture
-def omada_delete_org_unit(respx_mock: MockRouter, omada_org_unit: dict) -> Route:
-    url = f"{OMADA_ORG_UNIT_URL}({omada_org_unit['Id']})"
-    return respx_mock.delete(url).respond(200)
 
 
 @pytest.fixture
@@ -206,6 +251,7 @@ async def test_future_mo_org_unit_is_created_in_omada_today(
 @pytest.mark.integration_test
 async def test_past_mo_org_unit_update_is_not_synced_to_omada(
     test_client: AsyncClient,
+    omada_org_unit: dict,
     omada_create_org_unit: Route,
     omada_update_org_unit: Route,
     graphql_client: GraphQLClient,
@@ -243,6 +289,7 @@ async def test_past_mo_org_unit_update_is_not_synced_to_omada(
 @pytest.mark.integration_test
 async def test_current_mo_org_unit_update_is_synced_to_omada(
     test_client: AsyncClient,
+    omada_org_unit: dict,
     omada_create_org_unit: Route,
     omada_update_org_unit: Route,
     graphql_client: GraphQLClient,
@@ -289,6 +336,7 @@ async def test_current_mo_org_unit_update_is_synced_to_omada(
 @pytest.mark.integration_test
 async def test_expired_mo_org_unit_is_deleted_in_omada(
     test_client: AsyncClient,
+    omada_org_unit: dict,
     omada_create_org_unit: Route,
     omada_update_org_unit: Route,
     omada_delete_org_unit: Route,
