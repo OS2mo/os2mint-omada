@@ -53,9 +53,8 @@ from ._testing__get_employee import (
     TestingGetEmployeeEmployeesObjectsValiditiesItusersValidity,
 )
 from ._testing__get_employee import TestingGetEmployeeEmployeesObjectsValiditiesValidity
-from ._testing__get_org_unit_type import TestingGetOrgUnitType
-from ._testing__get_org_unit_type import TestingGetOrgUnitTypeClasses
-from ._testing__get_org_unit_type import TestingGetOrgUnitTypeClassesObjects
+from ._testing__update_address import TestingUpdateAddress
+from ._testing__update_address import TestingUpdateAddressAddressUpdate
 from ._testing__update_org_unit import TestingUpdateOrgUnit
 from ._testing__update_org_unit import TestingUpdateOrgUnitOrgUnitUpdate
 from .async_base_client import AsyncBaseClient
@@ -87,6 +86,13 @@ from .exceptions import GraphQLClientGraphQLError
 from .exceptions import GraphQLClientGraphQLMultiError
 from .exceptions import GraphQLClientHttpError
 from .exceptions import GraphQlClientInvalidResponseError
+from .get_address_org_units import GetAddressOrgUnits
+from .get_address_org_units import GetAddressOrgUnitsAddresses
+from .get_address_org_units import GetAddressOrgUnitsAddressesObjects
+from .get_address_org_units import GetAddressOrgUnitsAddressesObjectsValidities
+from .get_address_org_units import (
+    GetAddressOrgUnitsAddressesObjectsValiditiesOrgUnitResponse,
+)
 from .get_classes import GetClasses
 from .get_classes import GetClassesFacets
 from .get_classes import GetClassesFacetsObjects
@@ -178,6 +184,20 @@ from .get_org_unit import GetOrgUnit
 from .get_org_unit import GetOrgUnitOrgUnits
 from .get_org_unit import GetOrgUnitOrgUnitsObjects
 from .get_org_unit import GetOrgUnitOrgUnitsObjectsValidities
+from .get_org_unit import GetOrgUnitOrgUnitsObjectsValiditiesAddressesResponse
+from .get_org_unit import GetOrgUnitOrgUnitsObjectsValiditiesAddressesResponseObjects
+from .get_org_unit import (
+    GetOrgUnitOrgUnitsObjectsValiditiesAddressesResponseObjectsValidities,
+)
+from .get_org_unit import (
+    GetOrgUnitOrgUnitsObjectsValiditiesAddressesResponseObjectsValiditiesResolveDARAddress,
+)
+from .get_org_unit import (
+    GetOrgUnitOrgUnitsObjectsValiditiesAddressesResponseObjectsValiditiesResolveResolvedAddress,
+)
+from .get_org_unit import (
+    GetOrgUnitOrgUnitsObjectsValiditiesAddressesResponseObjectsValiditiesValidity,
+)
 from .get_org_unit import GetOrgUnitOrgUnitsObjectsValiditiesUnitTypeResponse
 from .get_org_unit import GetOrgUnitOrgUnitsObjectsValiditiesUnitTypeResponseValidities
 from .get_org_unit_validity import GetOrgUnitValidity
@@ -408,6 +428,11 @@ __all__ = [
     "FileFilter",
     "FileStore",
     "FullEventFilter",
+    "GetAddressOrgUnits",
+    "GetAddressOrgUnitsAddresses",
+    "GetAddressOrgUnitsAddressesObjects",
+    "GetAddressOrgUnitsAddressesObjectsValidities",
+    "GetAddressOrgUnitsAddressesObjectsValiditiesOrgUnitResponse",
     "GetClasses",
     "GetClassesFacets",
     "GetClassesFacetsObjects",
@@ -463,6 +488,12 @@ __all__ = [
     "GetOrgUnitOrgUnits",
     "GetOrgUnitOrgUnitsObjects",
     "GetOrgUnitOrgUnitsObjectsValidities",
+    "GetOrgUnitOrgUnitsObjectsValiditiesAddressesResponse",
+    "GetOrgUnitOrgUnitsObjectsValiditiesAddressesResponseObjects",
+    "GetOrgUnitOrgUnitsObjectsValiditiesAddressesResponseObjectsValidities",
+    "GetOrgUnitOrgUnitsObjectsValiditiesAddressesResponseObjectsValiditiesResolveDARAddress",
+    "GetOrgUnitOrgUnitsObjectsValiditiesAddressesResponseObjectsValiditiesResolveResolvedAddress",
+    "GetOrgUnitOrgUnitsObjectsValiditiesAddressesResponseObjectsValiditiesValidity",
     "GetOrgUnitOrgUnitsObjectsValiditiesUnitTypeResponse",
     "GetOrgUnitOrgUnitsObjectsValiditiesUnitTypeResponseValidities",
     "GetOrgUnitValidity",
@@ -592,9 +623,8 @@ __all__ = [
     "TestingGetEmployeeEmployeesObjectsValiditiesItusersItsystem",
     "TestingGetEmployeeEmployeesObjectsValiditiesItusersValidity",
     "TestingGetEmployeeEmployeesObjectsValiditiesValidity",
-    "TestingGetOrgUnitType",
-    "TestingGetOrgUnitTypeClasses",
-    "TestingGetOrgUnitTypeClassesObjects",
+    "TestingUpdateAddress",
+    "TestingUpdateAddressAddressUpdate",
     "TestingUpdateOrgUnit",
     "TestingUpdateOrgUnitOrgUnitUpdate",
     "UuidsBoundClassFilter",

@@ -11,8 +11,8 @@ from ._testing__create_org_unit import TestingCreateOrgUnit
 from ._testing__create_org_unit import TestingCreateOrgUnitOrgUnitCreate
 from ._testing__get_employee import TestingGetEmployee
 from ._testing__get_employee import TestingGetEmployeeEmployees
-from ._testing__get_org_unit_type import TestingGetOrgUnitType
-from ._testing__get_org_unit_type import TestingGetOrgUnitTypeClasses
+from ._testing__update_address import TestingUpdateAddress
+from ._testing__update_address import TestingUpdateAddressAddressUpdate
 from ._testing__update_org_unit import TestingUpdateOrgUnit
 from ._testing__update_org_unit import TestingUpdateOrgUnitOrgUnitUpdate
 from .async_base_client import AsyncBaseClient
@@ -32,6 +32,8 @@ from .delete_engagement import DeleteEngagement
 from .delete_engagement import DeleteEngagementEngagementDelete
 from .delete_it_user import DeleteItUser
 from .delete_it_user import DeleteItUserItuserDelete
+from .get_address_org_units import GetAddressOrgUnits
+from .get_address_org_units import GetAddressOrgUnitsAddresses
 from .get_classes import GetClasses
 from .get_classes import GetClassesFacets
 from .get_current_employee_state import GetCurrentEmployeeState
@@ -58,7 +60,6 @@ from .input_types import AddressCreateInput
 from .input_types import EmployeeCreateInput
 from .input_types import EngagementCreateInput
 from .input_types import ITUserCreateInput
-from .input_types import OrganisationUnitFilter
 
 
 def gql(q: str) -> str:
@@ -306,10 +307,15 @@ class GraphQLClient(AsyncBaseClient):
         data = self.get_data(response)
         return GetEmployeeItUsers.parse_obj(data).employees
 
-    async def get_org_unit(self, filter: OrganisationUnitFilter) -> GetOrgUnitOrgUnits:
+    async def get_org_unit(
+        self,
+        uuid: UUID,
+        from_date: Union[Optional[datetime], UnsetType] = UNSET,
+        to_date: Union[Optional[datetime], UnsetType] = UNSET,
+    ) -> GetOrgUnitOrgUnits:
         query = gql("""
-            query get_org_unit($filter: OrganisationUnitFilter!) {
-              org_units(filter: $filter) {
+            query get_org_unit($uuid: UUID!, $from_date: DateTime, $to_date: DateTime) {
+              org_units(filter: {uuids: [$uuid], from_date: $from_date, to_date: $to_date}) {
                 objects {
                   uuid
                   validities {
@@ -321,15 +327,64 @@ class GraphQLClient(AsyncBaseClient):
                         name
                       }
                     }
+                    addresses_response(
+                      filter: {from_date: $from_date, to_date: $to_date, address_type: {user_keys: ["Adresse"]}}
+                    ) {
+                      objects {
+                        validities {
+                          resolve {
+                            __typename
+                            ... on DARAddress {
+                              road_name
+                              zip_code
+                              zip_code_name
+                              door
+                              floor
+                              house_number
+                              supplementary_city
+                            }
+                          }
+                          validity {
+                            from
+                            to
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }
             }
             """)
-        variables: dict[str, object] = {"filter": filter}
+        variables: dict[str, object] = {
+            "uuid": uuid,
+            "from_date": from_date,
+            "to_date": to_date,
+        }
         response = await self.execute(query=query, variables=variables)
         data = self.get_data(response)
         return GetOrgUnit.parse_obj(data).org_units
+
+    async def get_address_org_units(self, uuid: UUID) -> GetAddressOrgUnitsAddresses:
+        query = gql("""
+            query get_address_org_units($uuid: UUID!) {
+              addresses(
+                filter: {uuids: [$uuid], from_date: null, to_date: null, address_type: {user_keys: ["Adresse"]}}
+              ) {
+                objects {
+                  validities(start: null, end: null) {
+                    org_unit_response {
+                      uuid
+                    }
+                  }
+                }
+              }
+            }
+            """)
+        variables: dict[str, object] = {"uuid": uuid}
+        response = await self.execute(query=query, variables=variables)
+        data = self.get_data(response)
+        return GetAddressOrgUnits.parse_obj(data).addresses
 
     async def get_org_unit_with_user_key(
         self, user_keys: Union[Optional[List[str]], UnsetType] = UNSET
@@ -576,21 +631,6 @@ class GraphQLClient(AsyncBaseClient):
         data = self.get_data(response)
         return TestingCreateEmployee.parse_obj(data).employee_create
 
-    async def _testing__get_org_unit_type(self) -> TestingGetOrgUnitTypeClasses:
-        query = gql("""
-            query _Testing_GetOrgUnitType {
-              classes(filter: {facet: {user_keys: "org_unit_type"}, user_keys: "Afdeling"}) {
-                objects {
-                  uuid
-                }
-              }
-            }
-            """)
-        variables: dict[str, object] = {}
-        response = await self.execute(query=query, variables=variables)
-        data = self.get_data(response)
-        return TestingGetOrgUnitType.parse_obj(data).classes
-
     async def _testing__create_org_unit(
         self,
         user_key: str,
@@ -644,3 +684,25 @@ class GraphQLClient(AsyncBaseClient):
         response = await self.execute(query=query, variables=variables)
         data = self.get_data(response)
         return TestingUpdateOrgUnit.parse_obj(data).org_unit_update
+
+    async def _testing__update_address(
+        self, uuid: UUID, address_type: UUID, value: str, from_: datetime
+    ) -> TestingUpdateAddressAddressUpdate:
+        query = gql("""
+            mutation _Testing_UpdateAddress($uuid: UUID!, $address_type: UUID!, $value: String!, $from: DateTime!) {
+              address_update(
+                input: {uuid: $uuid, address_type: $address_type, value: $value, validity: {from: $from}}
+              ) {
+                uuid
+              }
+            }
+            """)
+        variables: dict[str, object] = {
+            "uuid": uuid,
+            "address_type": address_type,
+            "value": value,
+            "from": from_,
+        }
+        response = await self.execute(query=query, variables=variables)
+        data = self.get_data(response)
+        return TestingUpdateAddress.parse_obj(data).address_update

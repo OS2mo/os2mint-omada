@@ -181,8 +181,10 @@ query get_employee_it_users(
   }
 }
 
-query get_org_unit($filter: OrganisationUnitFilter!) {
-  org_units(filter: $filter) {
+query get_org_unit($uuid: UUID!, $from_date: DateTime, $to_date: DateTime) {
+  org_units(
+    filter: { uuids: [$uuid], from_date: $from_date, to_date: $to_date }
+  ) {
     objects {
       uuid
       validities {
@@ -193,6 +195,52 @@ query get_org_unit($filter: OrganisationUnitFilter!) {
           validities {
             name
           }
+        }
+        addresses_response(
+          filter: {
+            from_date: $from_date
+            to_date: $to_date
+            address_type: {user_keys: ["Adresse"]}
+          }
+        ) {
+          objects {
+            validities {
+              resolve {
+                ... on DARAddress {
+                  road_name
+                  zip_code
+                  zip_code_name
+                  door
+                  floor
+                  house_number
+                  supplementary_city
+                }
+             }
+              validity {
+                from
+                to
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+query get_address_org_units($uuid: UUID!) {
+  addresses(
+    filter: {
+      uuids: [$uuid]
+      from_date: null
+      to_date: null
+      address_type: { user_keys: ["Adresse"] }
+    }
+  ) {
+    objects {
+      validities(start: null, end: null) {
+        org_unit_response {
+          uuid
         }
       }
     }
@@ -355,16 +403,6 @@ mutation _Testing_CreateEmployee(
   }
 }
 
-query _Testing_GetOrgUnitType {
-  classes(
-    filter: { facet: { user_keys: "org_unit_type" }, user_keys: "Afdeling" }
-  ) {
-    objects {
-      uuid
-    }
-  }
-}
-
 mutation _Testing_CreateOrgUnit(
   $uuid: UUID = null
   $user_key: String!
@@ -393,6 +431,24 @@ mutation _Testing_UpdateOrgUnit(
 ) {
   org_unit_update(
     input: { uuid: $uuid, name: $name, validity: { from: $from, to: $to } }
+  ) {
+    uuid
+  }
+}
+
+mutation _Testing_UpdateAddress(
+  $uuid: UUID!
+  $address_type: UUID!
+  $value: String!
+  $from: DateTime!
+) {
+  address_update(
+    input: {
+      uuid: $uuid
+      address_type: $address_type
+      value: $value
+      validity: { from: $from }
+    }
   ) {
     uuid
   }
